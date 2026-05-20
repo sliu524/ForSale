@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "ForSaleGame",
+            "request": "launch",
+            "mainClass": "forsale.ForSaleGame",
+            "projectName": "ForSale_3fb9f2e8"
+        },
+        {
+            "type": "java",
+            "name": "Run For Sale",
+            "request": "launch",
+            "mainClass": "forsale.ForSaleGame",
+            "projectName": "ForSale"
+        }
+    ]
+}
