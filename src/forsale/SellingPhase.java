@@ -7,8 +7,11 @@ import java.util.Random;
 import java.util.Scanner;
 
 public final class SellingPhase {
-    private static final int CHECK_TOP_PREMIUM = 10_000;
+    private static final int CHECK_TOP_MAX = 10_000;
+    private static final int CHECK_TOP_MIN = 6_000;
     private static final int CHECK_LOW = 2_000;
+    private static final int MIN_FIRST_SECOND_GAP = 2_000;
+    private static final int CHECK_STEP = 1_000;
 
     private final List<PlayerState> players;
     private final Scanner in;
@@ -58,12 +61,34 @@ public final class SellingPhase {
         printFunds();
     }
 
-    /** Four checks per round (thousands). Only one round has $10,000 on top. */
+    /** Four checks: top $6k–$10k (one round $10k), 1st–2nd gap ≥ $2k; 3rd/4th may differ or match. */
     private int[] checksForRound(int round) {
-        if (round == premiumRound) {
-            return new int[] {10_000, 8_000, 4_000, CHECK_LOW};
+        int top = round == premiumRound
+                ? CHECK_TOP_MAX
+                : CHECK_TOP_MIN + random.nextInt(4) * CHECK_STEP;
+
+        List<Integer> validSeconds = new ArrayList<>();
+        for (int second = top - MIN_FIRST_SECOND_GAP; second > CHECK_LOW; second -= CHECK_STEP) {
+            validSeconds.add(second);
         }
-        return new int[] {8_000, 6_000, 4_000, CHECK_LOW};
+        int second = validSeconds.get(random.nextInt(validSeconds.size()));
+
+        List<Integer> validThirds = new ArrayList<>();
+        for (int third = second - CHECK_STEP; third >= CHECK_LOW; third -= CHECK_STEP) {
+            validThirds.add(third);
+        }
+        if (validThirds.isEmpty()) {
+            validThirds.add(CHECK_LOW);
+        }
+        int third = validThirds.get(random.nextInt(validThirds.size()));
+
+        List<Integer> validFourths = new ArrayList<>();
+        for (int fourth = third; fourth >= CHECK_LOW; fourth -= CHECK_STEP) {
+            validFourths.add(fourth);
+        }
+        int fourth = validFourths.get(random.nextInt(validFourths.size()));
+
+        return new int[] {top, second, third, fourth};
     }
 
     private List<SaleChoice> collectSecretChoices() {
@@ -163,13 +188,13 @@ public final class SellingPhase {
         }
     }
 
-    /** Rank 0–3 map to checks[0–3]; 3rd+4th tie → both receive checks[2]. */
+    /** Rank 0–3 → checks[0–3]; tied for 3rd/4th → both receive the 3rd-place check. */
     private int payoutForRank(int rank, int tiedCount) {
-        if (rank >= currentChecks.length) {
-            return CHECK_LOW;
-        }
         if (rank == 2 && tiedCount >= 2) {
             return currentChecks[2];
+        }
+        if (rank >= currentChecks.length) {
+            return CHECK_LOW;
         }
         return currentChecks[rank];
     }
@@ -196,10 +221,13 @@ public final class SellingPhase {
         System.out.println();
         System.out.println("  Checks this round:");
         System.out.printf("    1st (highest card): $%,d%n", currentChecks[0]);
-        System.out.printf("    2nd:                $%,d%n", currentChecks[1]);
+        System.out.printf("    2nd:                $%,d  ($%,d below 1st)%n",
+                currentChecks[1], currentChecks[0] - currentChecks[1]);
         System.out.printf("    3rd:                $%,d%n", currentChecks[2]);
         System.out.printf("    4th:                $%,d%n", currentChecks[3]);
-        System.out.printf("    (3rd & 4th can tie — both receive $%,d)%n", currentChecks[2]);
+        if (currentChecks[2] == currentChecks[3]) {
+            System.out.println("    (3rd & 4th checks are the same this round)");
+        }
         System.out.println();
     }
 
@@ -210,10 +238,10 @@ public final class SellingPhase {
         System.out.printf("  • %d rounds — each player secretly sells one property card.%n",
                 GameRules.TOTAL_ROUNDS);
         System.out.println("  • You only see your own cards.");
-        System.out.printf("  • The $%,d top check appears in exactly one round (not revealed which).%n",
-                CHECK_TOP_PREMIUM);
-        System.out.println("  • Other rounds use lower top checks ($8,000 down to $2,000).");
-        System.out.println("  • Highest card wins the top check; 3rd & 4th can tie.");
+        System.out.printf("  • Top check $%,d–$%,d (thousands); $%,d appears in exactly one round.%n",
+                CHECK_TOP_MIN, CHECK_TOP_MAX, CHECK_TOP_MAX);
+        System.out.println("  • 1st and 2nd checks are at least $2,000 apart.");
+        System.out.println("  • 3rd and 4th may differ or match (e.g. $4,000 / $2,000 or both $2,000).");
         System.out.println();
     }
 
