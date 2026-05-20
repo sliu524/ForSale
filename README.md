@@ -1,5 +1,4 @@
-# For Sale
-
+# For Sale UI branch
 A console game inspired by the board game **For Sale** — bid on properties, then sell them for the best price. No GUI: everything runs in the terminal.
 
 ## Requirements
