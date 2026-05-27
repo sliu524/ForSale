@@ -5,6 +5,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Represents a single auction round where players bid for property cards.
+ *
+ * This class manages turn order, bidding logic, AI decisions, and
+ * awarding of the highest and lowest cards as players bid or pass.
+ */
 public final class AuctionRound {
     public static final int STARTING_MONEY = GameRules.STARTING_MONEY;
     public static final int MAX_BID = BidRules.MAX_BID;
@@ -22,17 +28,28 @@ public final class AuctionRound {
     private int highestBid;
     private String highestBidderName;
     private int turnIndex;
+    private String highestCardWinner;
 
     public AuctionRound(
             int roundNumber,
             List<Integer> cards,
             List<PlayerState> players,
             Scanner in) {
+        this(roundNumber, cards, players, in, 0);
+    }
+
+    public AuctionRound(
+            int roundNumber,
+            List<Integer> cards,
+            List<PlayerState> players,
+            Scanner in,
+            int startingPlayerIndex) {
         this.roundNumber = roundNumber;
         this.tableCards = List.copyOf(cards);
         this.remainingCards = new ArrayList<>(cards);
         this.players = players;
         this.in = in;
+        this.turnIndex = startingPlayerIndex;
 
         for (PlayerState p : players) {
             p.resetForAuction();
@@ -40,6 +57,7 @@ public final class AuctionRound {
     }
 
     public List<Move> play() {
+        // Show round header then iterate turns until only one active player remains
         printRoundHeader();
 
         while (activeCount() > 1) {
@@ -55,9 +73,18 @@ public final class AuctionRound {
             }
         }
 
+        // Finalize the round: award the remaining highest card and summarize
         awardHighestCard();
         printRoundSummary();
         return List.copyOf(moves);
+    }
+
+    public String getHighestCardWinner() {
+        return highestCardWinner;
+    }
+
+    public List<Integer> getAvailableCards() {
+        return List.copyOf(tableCards);
     }
 
     private void playHumanTurn(PlayerState current) {
@@ -138,7 +165,7 @@ public final class AuctionRound {
 
         String summary = String.format("%s bid $%,d", current.name(), amount);
         logAndShow(summary, new Move(
-                roundNumber, current.name(), Move.MoveType.BID, amount, 0, null, summary));
+                roundNumber, current.name(), Move.MoveType.BID, amount, null, summary));
         return true;
     }
 
@@ -154,17 +181,18 @@ public final class AuctionRound {
         remainingCards.remove(Integer.valueOf(card));
 
         int bid = current.currentBid();
+        // Half the bid is returned when a player passes, rounded down to the
+        // nearest $1,000 as per GUI rule change (e.g. bid 9,000 -> half 4,500 -> 4,000).
         int paid = bid / 2;
+        paid = (paid / BidRules.BID_STEP) * BidRules.BID_STEP;
         current.pay(paid);
         current.takeCard(card);
         current.dropOutOfAuction();
         current.setCurrentBid(0);
 
-        String summary = String.format(
-                "%s passed — took card %d, paid $%,d (half of $%,d bid)",
-                current.name(), card, paid, bid);
+        String summary = String.format("%s passed, took card %d", current.name(), card);
         logAndShow(summary, new Move(
-                roundNumber, current.name(), Move.MoveType.TAKE_LOWEST, bid, paid, card, summary));
+                roundNumber, current.name(), Move.MoveType.TAKE_LOWEST, paid, card, summary));
         return true;
     }
 
@@ -182,16 +210,17 @@ public final class AuctionRound {
         winner.takeCard(card);
         winner.dropOutOfAuction();
         winner.setCurrentBid(0);
+        this.highestCardWinner = winner.name();
 
-        String summary = String.format(
-                "%s won card %d — paid $%,d (full bid)",
-                winner.name(), card, paid);
+        String summary = String.format("%s won card %d", winner.name(), card);
         logAndShow(summary, new Move(
-                roundNumber, winner.name(), Move.MoveType.WIN_HIGHEST, paid, paid, card, summary));
+                roundNumber, winner.name(), Move.MoveType.WIN_HIGHEST, paid, card, summary));
     }
 
     private void logAndShow(String summary, Move move) {
         moves.add(move);
+        // Publish to registry so GUI can display move history
+        MovesRegistry.record(move);
         System.out.println("  >> " + summary);
         printFunds();
     }
@@ -229,6 +258,8 @@ public final class AuctionRound {
         System.out.printf("  ROUND %d / %d%n", roundNumber, GameRules.TOTAL_ROUNDS);
         System.out.printf("  Cards: %s%n", tableCards);
         System.out.println("════════════════════════════════════════");
+        // Publish available cards to GUI
+        GameStateRegistry.publishAvailableCards(tableCards);
         printFunds();
     }
 

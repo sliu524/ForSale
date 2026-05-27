@@ -3,6 +3,7 @@ package forsale;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 public final class PlayerState {
     private final Player player;
@@ -10,11 +11,18 @@ public final class PlayerState {
     private int currentBid;
     private boolean activeInAuction;
     private final List<Integer> propertyCards = new ArrayList<>();
+    private final Random random = new Random();
+    private AiStrategy aiStrategy;
 
     public PlayerState(Player player, int startingMoney) {
         this.player = player;
         this.money = startingMoney;
         this.activeInAuction = true;
+        // Randomly assign strategies to AI players
+        if (player.type() == Player.PlayerType.AI) {
+            AiStrategy[] strategies = AiStrategy.values();
+            this.aiStrategy = strategies[random.nextInt(strategies.length)];
+        }
     }
 
     public Player player() {
@@ -81,5 +89,13 @@ public final class PlayerState {
 
     public void dropOutOfAuction() {
         activeInAuction = false;
+    }
+
+    public Random nextRandom() {
+        return random;
+    }
+
+    public AiStrategy getAiStrategy() {
+        return aiStrategy;
     }
 }

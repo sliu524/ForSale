@@ -11,7 +11,21 @@ public final class AiBidder {
         TAKE_LOWEST
     }
 
-    public record Action(ActionType type, int bidAmount) {}
+    /**
+     * Simple data holder for an AI action: either a bid (with amount) or take-lowest.
+     */
+    public static final class Action {
+        private final ActionType type;
+        private final int bidAmount;
+
+        public Action(ActionType type, int bidAmount) {
+            this.type = type;
+            this.bidAmount = bidAmount;
+        }
+
+        public ActionType type() { return type; }
+        public int bidAmount() { return bidAmount; }
+    }
 
     private final Random random = new Random();
 
@@ -21,43 +35,13 @@ public final class AiBidder {
             String highestBidderName,
             List<Integer> remainingCards,
             int activePlayers) {
-        int maxCard = Collections.max(remainingCards);
-        int spread = maxCard - Collections.min(remainingCards);
-        int funds = self.money();
-        int myBid = self.currentBid();
-
-        int nextBid = highestBid == 0 ? BidRules.AI_OPENING_BID : BidRules.aiRaiseTotal(highestBid);
-
-        if (nextBid > funds || nextBid > BidRules.MAX_BID) {
-            return new Action(ActionType.TAKE_LOWEST, 0);
+        // Delegate to the player's assigned strategy
+        AiStrategy strategy = self.getAiStrategy();
+        if (strategy != null) {
+            return strategy.decide(self, highestBid, highestBidderName, remainingCards, activePlayers);
         }
 
-        int valueCeiling = maxCard * 900 + spread * 200;
-
-        if (highestBidderName != null && self.name().equals(highestBidderName)) {
-            if (activePlayers <= 2 && nextBid <= valueCeiling) {
-                return new Action(ActionType.BID, nextBid);
-            }
-            if (spread <= 4 || myBid > maxCard * 700) {
-                return new Action(ActionType.TAKE_LOWEST, 0);
-            }
-            if (nextBid <= funds * 0.4) {
-                return new Action(ActionType.BID, nextBid);
-            }
-            return new Action(ActionType.TAKE_LOWEST, 0);
-        }
-
-        if (nextBid > valueCeiling || nextBid > funds * 0.6) {
-            return new Action(ActionType.TAKE_LOWEST, 0);
-        }
-
-        if (spread <= 3 && highestBid >= 2_000) {
-            return new Action(ActionType.TAKE_LOWEST, 0);
-        }
-
-        if (random.nextInt(100) < 70) {
-            return new Action(ActionType.BID, nextBid);
-        }
-        return new Action(ActionType.TAKE_LOWEST, 0);
+        // Fallback to balanced strategy if none assigned
+        return AiStrategy.BALANCED.decide(self, highestBid, highestBidderName, remainingCards, activePlayers);
     }
 }

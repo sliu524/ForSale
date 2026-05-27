@@ -3,8 +3,17 @@ package forsale;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * Entry point for the For Sale command-line game.
+ *
+ * Responsibilities:
+ * - Display a short banner and rules summary
+ * - Collect players via `ConsoleSetup`
+ * - Start the main `Game` loop
+ */
 public class ForSaleGame {
     public static void main(String[] args) {
+        // show a simple title and brief instructions
         printBanner();
 
         try (Scanner in = new Scanner(System.in)) {

@@ -15,6 +15,12 @@ public final class Deck {
         Collections.shuffle(drawPile, random);
     }
 
+    /**
+     * Draws `count` cards from the top of the deck and returns them as a list.
+     * The drawn cards are removed from the internal draw pile.
+     *
+     * @throws IllegalStateException if there are not enough cards remaining
+     */
     public List<Integer> draw(int count) {
         if (drawPile.size() < count) {
             throw new IllegalStateException("Not enough cards left in deck.");

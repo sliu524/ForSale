@@ -6,6 +6,10 @@ import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 
+/**
+ * Handles the secret selling rounds where players choose a property card
+ * to sell each round and checks (payouts) are allocated based on rank.
+ */
 public final class SellingPhase {
     private static final int CHECK_TOP_MAX = 10_000;
     private static final int CHECK_TOP_MIN = 6_000;
@@ -47,6 +51,10 @@ public final class SellingPhase {
         }
         System.out.println("════════════════════════════════════════");
         printRoundChecks();
+        // Publish rewards only for the first selling round
+        if (round == 1) {
+            GameStateRegistry.publishRewards(currentChecks);
+        }
         System.out.println("  Pick one card to sell (others cannot see your choice).");
 
         List<SaleChoice> choices = collectSecretChoices();
@@ -62,6 +70,10 @@ public final class SellingPhase {
     }
 
     /** Four checks: top $6k–$10k (one round $10k), 1st–2nd gap ≥ $2k; 3rd/4th may differ or match. */
+    /**
+     * Generate and return four check values for the given selling round.
+     * The top check may be the premium $10,000 in exactly one random round.
+     */
     private int[] checksForRound(int round) {
         int top = round == premiumRound
                 ? CHECK_TOP_MAX
@@ -91,6 +103,10 @@ public final class SellingPhase {
         return new int[] {top, second, third, fourth};
     }
 
+    /**
+     * Prompt each player (or decide for AI) which card to sell this round.
+     * Humans are prompted interactively, AI picks automatically.
+     */
     private List<SaleChoice> collectSecretChoices() {
         List<SaleChoice> choices = new ArrayList<>();
 
@@ -249,6 +265,13 @@ public final class SellingPhase {
         System.out.println();
         System.out.println("  === GAME OVER ===");
         System.out.println();
+        
+        // Determine the winner (highest money)
+        PlayerState winner = players.stream()
+                .max(java.util.Comparator.comparingInt(PlayerState::money))
+                .orElse(null);
+        
+        // Display all standings
         for (PlayerState p : players) {
             List<Integer> cards = p.propertyCards();
             System.out.printf("  %s — funds $%,d", p.name(), p.money());
@@ -260,5 +283,14 @@ public final class SellingPhase {
             System.out.println();
         }
         System.out.println();
+        
+        // Congratulate the winner
+        if (winner != null) {
+            System.out.println("════════════════════════════════════════");
+            System.out.printf("  🎉 CONGRATULATIONS 🎉%n");
+            System.out.printf("  %s WINS with $%,d!%n", winner.name(), winner.money());
+            System.out.println("════════════════════════════════════════");
+            System.out.println();
+        }
     }
 }

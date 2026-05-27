@@ -3,6 +3,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "ForSaleGui",
+            "request": "launch",
+            "mainClass": "forsale.ForSaleGui",
+            "projectName": "ForSale_3fb9f2e8"
+        },
+        {
+            "type": "java",
             "name": "ForSaleGame",
             "request": "launch",
             "mainClass": "forsale.ForSaleGame",
