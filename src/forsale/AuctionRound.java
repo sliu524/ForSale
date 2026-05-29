@@ -114,6 +114,13 @@ public final class AuctionRound {
     private void playAiTurn(PlayerState current) {
         System.out.printf("%n--- %s (AI) ---%n", current.name());
 
+        // Pause for 1 second to make AI moves more interactive
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
         AiBidder.Action action = aiBidder.decide(
                 current,
                 highestBid,
